@@ -1,0 +1,26 @@
+
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>قطاع عمليات وسط الرياض</title><link rel="stylesheet" href="style.css"/></head>
+<body>
+<nav class="navbar"><div class="wrap"><div></div><div class="navlinks"><a href="index.html">الرئيسية</a><a href="honors.html">لوحات الشرف</a><a href="control.html">لوحة التحكم</a></div></div></nav>
+<header class="hero"><h1 id="mainTitle" class="title3d">قطاع عمليات وسط الرياض</h1></header>
+<main class="wrap">
+<section id="honorsSection" class="section hidden"><h3>لوحات الشرف</h3><div id="carouselTrack" class="carousel-track"></div></section>
+<section class="section"><h3>الروابط السريعة</h3><div id="linksGrid" class="links-grid"></div></section>
+<section id="adsSection" class="section hidden"><div id="adsBox"></div></section>
+</main>
+<footer class="footer">قطاع عمليات وسط الرياض</footer>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-app.js";
+import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-database.js";
+import { firebaseConfig } from './firebase-config.js';
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+onValue(ref(db,'settings'), snap=>{ const s = snap.val()||{}; if(s.themeVars) Object.entries(s.themeVars).forEach(([k,v])=> document.documentElement.style.setProperty(k,v)); if(s.titleColor) document.getElementById('mainTitle').style.color = s.titleColor; });
+onValue(ref(db,'links'), snap=>{ const obj = snap.val()||{}; const grid = document.getElementById('linksGrid'); grid.innerHTML=''; Object.entries(obj||{}).sort((a,b)=>(a[1].order||0)-(b[1].order||0)).forEach(([id,l])=>{ if(!l.title) return; const a=document.createElement('a'); a.href=l.url||'#'; a.className='link-tile'; a.style.background = 'linear-gradient(180deg,var(--primary), color-mix(in oklab,var(--primary) 60%,#000))'; a.innerHTML = '<div style="font-size:28px">'+(l.emoji||'🔗')+'</div><div style="margin-top:8px;font-weight:900">'+(l.title||'')+'</div>'; grid.appendChild(a); }); });
+onValue(ref(db,'ads'), snap=>{ const arr = Object.values(snap.val()||{}); const sec=document.getElementById('adsSection'); if(!arr.length){ sec.classList.add('hidden'); return; } sec.classList.remove('hidden'); const box=document.getElementById('adsBox'); box.innerHTML=''; const a = arr.sort((x,y)=>(y.ts||0)-(x.ts||0))[0]; if(a.imageUrl){ const img=document.createElement('img'); img.src=a.imageUrl; img.style.width='220px'; img.style.borderRadius='8px'; box.appendChild(img); } const t=document.createElement('div'); t.textContent=a.text||''; box.appendChild(t); });
+onValue(ref(db,'honor'), snap=>{ const list = Object.values(snap.val()||{}); const sec=document.getElementById('honorsSection'); const track=document.getElementById('carouselTrack'); if(!list.length){ sec.classList.add('hidden'); return; } sec.classList.remove('hidden'); track.innerHTML=''; list.forEach(b=>{ const card=document.createElement('div'); card.className='honor-card'; card.innerHTML = '<div class="icon">'+(b.icon||'')+'</div><div class="name">'+(b.title||'')+'</div><div class="desc">'+([b.center,b.members].filter(Boolean).join(' — '))+'</div>'; track.appendChild(card); }); });
+</script>
+</body>
+</html>

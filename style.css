@@ -1,0 +1,23 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800;900&display=swap');
+:root{ --primary:#1f4ad8; --text:#0a0d14; --text2:#4b5563; --bg:#ffffff; --tile:#f4f6fb; --radius:18px; --shadow:0 10px 30px rgba(0,0,0,.08); --title-shadow: 0 10px 28px rgba(31,74,216,.22); }
+*{box-sizing:border-box} body{margin:0;font-family:'Tajawal',system-ui,Arial;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+.navbar{position:sticky;top:0;z-index:50;padding:10px 0;background:rgba(255,255,255,0.6);backdrop-filter:blur(6px);border-bottom:1px solid rgba(0,0,0,0.03)}
+.wrap{width:min(1180px,94%);margin:0 auto}
+.navlinks{display:flex;gap:12px}
+.navlinks a{padding:8px 12px;border-radius:10px;text-decoration:none;font-weight:700;color:var(--text)}
+.hero{display:flex;align-items:center;justify-content:center;min-height:240px;padding:36px 0}
+.title3d{font-weight:900;font-size:clamp(30px,6vw,64px);color:var(--text);text-shadow:var(--title-shadow);transform:translateZ(0);letter-spacing:.6px}
+.section{background:var(--tile);border-radius:16px;padding:18px;margin:18px 0;box-shadow:var(--shadow)}
+.honors-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.honor-card{background:#fff;border-radius:14px;padding:16px;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.07);overflow:hidden}
+.honor-card .icon{height:180px;display:flex;align-items:center;justify-content:center}
+.honor-card img.avatar{width:100%;height:280px;object-fit:cover;border-radius:10px}
+.links-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.link-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;border-radius:12px;color:#fff;text-decoration:none;font-weight:800}
+.preview-box{width:220px;height:120px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800}
+.footer{text-align:center;padding:36px 10px;color:#666}
+.input,.btn,input[type="file"]{padding:10px;border-radius:10px;border:1px solid #e6e9ef;background:#fff}
+.btn{cursor:pointer}
+.hidden{display:none!important}
+@media(max-width:640px){ .hero{padding:24px} .title3d{font-size:28px} }

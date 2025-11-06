@@ -1,0 +1,215 @@
+
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>لوحة التحكم</title><link rel="stylesheet" href="style.css"/></head>
+<body>
+<nav class="navbar"><div class="wrap"><div></div><div class="navlinks"><a href="index.html">الرئيسية</a><a href="honors.html">لوحات الشرف</a><a href="control.html">لوحة التحكم</a></div></div></nav>
+<main class="wrap">
+  <section class="section" id="guard"><strong>جار التحقق من الصلاحية…</strong></section>
+
+  <section class="section hidden" id="settingsTab">
+    <h3>تخصيص المظهر</h3>
+    <div style="display:flex; gap:12px; align-items:flex-start; flex-wrap:wrap;">
+      <div style="flex:1; min-width:300px;">
+        <label>الثيمات الجاهزة</label>
+        <div id="themesRow" style="display:flex; gap:10px; flex-wrap:wrap; margin-top:8px;"></div>
+      </div>
+      <div style="width:320px;">
+        <label>معاينة حيّة</label>
+        <div id="previewBox" class="preview-box">معاينة</div>
+        <div style="margin-top:8px;">
+          <label>لون نص العنوان</label><input type="color" id="titleColor" value="#0a0d14" class="btn" style="width:100%">
+        </div>
+        <div style="margin-top:8px;">
+          <label>لون النص الرئيسي</label><input type="color" id="textMain" value="#0a0d14" class="btn" style="width:100%">
+        </div>
+        <div style="margin-top:8px;">
+          <label>لون النص الثانوي</label><input type="color" id="textAlt" value="#4b5563" class="btn" style="width:100%">
+        </div>
+        <div style="display:flex; gap:8px; margin-top:12px;">
+          <button id="saveSettings" class="btn" style="background:var(--primary); color:#fff; flex:1">حفظ</button>
+          <button id="resetDefaults" class="btn" style="flex:1">استرجاع</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section hidden" id="linksTab">
+    <h3>الروابط السريعة</h3>
+    <div style="display:flex; gap:8px; flex-wrap:wrap"><input id="linkTitle" placeholder="العنوان" class="input"><input id="linkURL" placeholder="الرابط https://" class="input" style="flex:1"><input id="linkEmoji" placeholder="الرمز" class="input" style="width:130px"><button id="addLink" class="btn" style="background:var(--primary); color:#fff">إضافة</button></div>
+    <div id="linksList" class="honors-grid" style="margin-top:12px;"></div>
+    <div class="meta" style="opacity:.8">↕️ اسحب البطاقات لإعادة الترتيب ثم اضغط حفظ.</div>
+    <button id="saveOrder" class="btn" style="margin-top:10px; background:var(--primary); color:#fff">حفظ الترتيب</button>
+  </section>
+
+  <section class="section hidden" id="adsTab">
+    <h3>الإعلانات</h3>
+    <div style="display:flex; gap:8px; flex-wrap:wrap"><input id="adText" placeholder="نص الإعلان" class="input" style="flex:1"><input type="file" id="adFile" accept="image/*" class="input"><button id="addAd" class="btn" style="background:var(--primary); color:#fff">نشر</button></div>
+    <div id="adsList" class="honors-grid" style="margin-top:12px;"></div>
+  </section>
+
+  <section class="section hidden" id="honorTab">
+    <h3>لوحات الشرف</h3>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:end;">
+      <input id="hTitle" placeholder="عنوان اللوحة" class="input">
+      <input id="hCenter" placeholder="المركز/القطاع" class="input">
+      <input id="hMembers" placeholder="الأعضاء (بفواصل)" class="input" style="flex:1">
+      <select id="hIcon" class="input"><option value="shield">درع</option><option value="trophy">كأس</option><option value="medal">ميدالية</option><option value="star">نجمة</option><option value="crown">تاج</option></select>
+      <select id="hStyle" class="input"><option value="gold">ذهبي</option><option value="glass">زجاجي</option><option value="neon">نيون</option><option value="crystal">كريستال</option><option value="solid">صلب</option></select>
+      <input id="hColor" type="color" value="#1f4ad8" class="input" style="width:120px">
+      <input type="file" id="hFile" accept="image/*" class="input">
+      <button id="previewHonor" class="btn">معاينة</button>
+      <button id="addHonor" class="btn" style="background:var(--primary); color:#fff">إضافة</button>
+    </div>
+    <div id="honorPreview" class="honors-grid" style="margin-top:12px;"></div>
+    <div id="honorList" class="honors-grid" style="margin-top:12px;"></div>
+  </section>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-auth.js";
+import { getDatabase, ref, onValue, set, push, remove, update } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-database.js";
+import { getStorage, ref as sref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-storage.js";
+import { firebaseConfig } from './firebase-config.js';
+import { THEMES } from './themes.js';
+import * as icons from './icons.js';
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+const storage = getStorage(app);
+await setPersistence(auth, browserLocalPersistence);
+
+let authReady=false;
+onAuthStateChanged(auth,(u)=>{
+  if(u){
+    authReady=true;
+    document.getElementById('guard').classList.add('hidden');
+    ['settingsTab','linksTab','adsTab','honorTab'].forEach(id=>document.getElementById(id).classList.remove('hidden'));
+  }else{
+    location.href="login.html";
+  }
+});
+setTimeout(()=>{ if(!authReady && !auth.currentUser){ location.href="login.html"; }}, 2500);
+
+// Theme manager (live)
+const themesRow = document.getElementById('themesRow');
+const previewBox = document.getElementById('previewBox');
+THEMES.forEach(t=>{
+  const d = document.createElement('div'); d.className='preview-box'; d.title = t.name; d.style.background = t.vars['--primary']; d.textContent = t.name; d.style.cursor='pointer'; d.onclick = ()=>{
+    Object.entries(t.vars).forEach(([k,v])=> document.documentElement.style.setProperty(k,v));
+    previewBox.style.background = t.vars['--primary']; previewBox.textContent = t.name;
+    const payload = { themeId: t.id, themeVars: t.vars, titleColor: document.getElementById('titleColor').value, textMain: document.getElementById('textMain').value, textAlt: document.getElementById('textAlt').value };
+    localStorage.setItem('portalSettings', JSON.stringify(payload));
+  };
+  themesRow.appendChild(d);
+});
+
+onValue(ref(db,'settings'), snap=>{
+  const s = snap.val()||{};
+  if(s.theme) previewBox.textContent = s.theme;
+  document.getElementById('titleColor').value = s.titleColor || '#0a0d14';
+  document.getElementById('textMain').value = s.textMain || '#0a0d14';
+  document.getElementById('textAlt').value  = s.textAlt  || '#4b5563';
+  if(s.themeVars){ Object.entries(s.themeVars).forEach(([k,v])=> document.documentElement.style.setProperty(k,v)); }
+});
+
+document.getElementById('saveSettings').onclick = async()=>{
+  let local = null;
+  try{ local = JSON.parse(localStorage.getItem('portalSettings')||'null'); }catch(e){}
+  const payload = {
+    theme: (local && local.themeId) || 'royal',
+    themeVars: (local && local.themeVars) || THEMES.find(x=>x.id==='royal').vars,
+    titleColor: document.getElementById('titleColor').value,
+    titleShadow: 'default',
+    textMain: document.getElementById('textMain').value,
+    textAlt: document.getElementById('textAlt').value
+  };
+  await set(ref(db,'settings'), payload);
+  localStorage.setItem('portalSettings', JSON.stringify(payload));
+  alert('تم حفظ الإعدادات (تم تطبيقها الآن)');
+};
+
+document.getElementById('resetDefaults').onclick = async()=>{
+  const def = THEMES.find(x=>x.id==='royal');
+  await set(ref(db,'settings'), { theme:'royal', themeVars:def.vars, titleColor:'#0a0d14', titleShadow:'default', textMain:'#0a0d14', textAlt:'#4b5563' });
+  localStorage.removeItem('portalSettings');
+  alert('تم استرجاع الإعدادات الافتراضية');
+};
+
+async function uploadAndGetURL(file, path){
+  if(!file) return null;
+  const r = sref(storage, path);
+  await uploadBytes(r, file);
+  return await getDownloadURL(r);
+}
+
+// Links CRUD
+const linksRef = ref(db,'links'); const linksList = document.getElementById('linksList');
+document.getElementById('addLink').onclick=async()=>{
+  const title = document.getElementById('linkTitle').value.trim();
+  const url = document.getElementById('linkURL').value.trim();
+  const emoji = document.getElementById('linkEmoji').value.trim();
+  if(!title || !url) return alert('أدخل العنوان والرابط');
+  await push(linksRef,{title,url,emoji,order:Date.now()});
+  ['linkTitle','linkURL','linkEmoji'].forEach(id=>document.getElementById(id).value='');
+};
+onValue(linksRef,snap=>{ linksList.innerHTML=''; const obj = snap.val()||{}; const arr = Object.entries(obj).map(([id,l])=>({id,...l})).sort((a,b)=>(a.order||0)-(b.order||0)); arr.forEach(l=>renderLinkRow(l)); });
+function renderLinkRow(l){ const card = document.createElement('div'); card.className='honor-card drag'; card.draggable=true; card.dataset.id=l.id; card.innerHTML = `<div class='name'>${l.title||''}</div><div class='desc'>${l.url||''}</div><div style="display:flex; gap:6px; justify-content:center; margin-top:8px"><button class='btn' data-act='edit'>تعديل</button><button class='btn' data-act='delete' style="background:#ef4444; color:#fff">حذف</button></div>`; card.addEventListener('dragstart', e=> e.dataTransfer.setData('id', l.id)); card.addEventListener('dragover', e=> e.preventDefault()); card.addEventListener('drop', e=>{ e.preventDefault(); const fromId=e.dataTransfer.getData('id'); const from=[...linksList.children].find(c=>c.dataset.id===fromId); const to=card; if(from&&to&&from!==to){ linksList.insertBefore(from,to); } }); card.querySelector("[data-act='delete']").onclick=()=> remove(ref(db,'links/'+l.id)); card.querySelector("[data-act='edit']").onclick=()=>{ card.innerHTML = `<div class="edit-row"><input id="elTitle" value="${l.title||''}"/><input id="elURL" value="${l.url||''}"/><input id="elEmoji" value="${l.emoji||''}"/><div style="display:flex; gap:6px; margin-top:8px; justify-content:center"><button class='btn' data-act='save'>حفظ</button><button class='btn' data-act='cancel'>إلغاء</button></div></div>`; card.querySelector("[data-act='save']").onclick=()=> update(ref(db,'links/'+l.id),{ title:card.querySelector("#elTitle").value.trim(), url:card.querySelector("#elURL").value.trim(), emoji:card.querySelector("#elEmoji").value.trim() }); card.querySelector("[data-act='cancel']").onclick=()=> onValue(linksRef,()=>{}, {onlyOnce:true}); }; linksList.appendChild(card); }
+document.getElementById('saveOrder').onclick=async()=>{ const ids = [...linksList.children].map((c,i)=>({id:c.dataset.id, order: (i+1)*100})); const updates = {}; ids.forEach(x=> updates['links/'+x.id+'/order'] = x.order); await update(ref(db), updates); alert('تم حفظ الترتيب'); };
+
+// Ads CRUD
+const adsRef = ref(db,'ads'); const adsList = document.getElementById('adsList');
+document.getElementById('addAd').onclick=async()=>{
+  const text = document.getElementById('adText').value.trim();
+  const file = document.getElementById('adFile').files[0];
+  let imageUrl=''; if(file){ imageUrl = await uploadAndGetURL(file, 'ads/'+Date.now()+'_'+file.name); }
+  if(!text && !imageUrl) return alert('أدخل نصًا أو ارفع صورة');
+  await push(adsRef,{text, imageUrl, ts:Date.now()});
+  document.getElementById('adText').value=''; document.getElementById('adFile').value='';
+};
+onValue(adsRef,snap=>{ adsList.innerHTML=''; const obj=snap.val()||{}; Object.entries(obj).forEach(([id,a])=>{ const card=document.createElement('div'); card.className='honor-card'; card.innerHTML = `<div class='name'>${a.text||'(صورة فقط)'}</div>${a.imageUrl ? '<img class="avatar" src="'+a.imageUrl+'"/>' : ''}<div style="display:flex; gap:6px; justify-content:center; margin-top:8px"><button class='btn' data-act='edit'>تعديل</button><button class='btn' data-act='delete' style="background:#ef4444; color:#fff">حذف</button></div>`; card.querySelector("[data-act='delete']").onclick=()=> remove(ref(db,'ads/'+id)); card.querySelector("[data-act='edit']").onclick=()=>{ card.innerHTML = `<div class="edit-row"><input id="eaText" value="${a.text||''}"/><input type="file" id="eaFile" accept="image/*"/><div style="display:flex; gap:6px; margin-top:8px; justify-content:center"><button class='btn' data-act='save'>حفظ</button><button class='btn' data-act='cancel'>إلغاء</button></div></div>`; card.querySelector("[data-act='save']").onclick=async()=>{ let newUrl=a.imageUrl||''; const nf=card.querySelector("#eaFile").files[0]; if(nf) newUrl = await uploadAndGetURL(nf, 'ads/'+Date.now()+'_'+nf.name); update(ref(db,'ads/'+id),{text:card.querySelector("#eaText").value.trim(), imageUrl:newUrl}); }; card.querySelector("[data-act='cancel']").onclick=()=> onValue(adsRef,()=>{}, {onlyOnce:true}); }; adsList.appendChild(card); }); });
+
+// Honors CRUD
+const honorRef = ref(db,'honor'); const honorList = document.getElementById('honorList'); const honorPreview = document.getElementById('honorPreview');
+document.getElementById('previewHonor').onclick=()=>{
+  const title=document.getElementById('hTitle').value.trim();
+  const center=document.getElementById('hCenter').value.trim();
+  const members=document.getElementById('hMembers').value.trim();
+  const icon=document.getElementById('hIcon').value;
+  const iconColor=document.getElementById('hColor').value;
+  const style=document.getElementById('hStyle').value;
+  honorPreview.innerHTML='';
+  const card=document.createElement('div'); card.className='honor-card';
+  const iconBox=document.createElement('div'); iconBox.className='icon';
+  import('./icons.js').then(({trophySVG,shieldSVG,starSVG,crownSVG,medalSVG})=>{
+    let svg=shieldSVG(iconColor); if(icon==='trophy') svg=trophySVG(iconColor); else if(icon==='star') svg=starSVG(iconColor); else if(icon==='crown') svg=crownSVG(iconColor); else if(icon==='medal') svg=medalSVG(iconColor);
+    const w=document.createElement('div'); w.innerHTML=svg;
+    if(style==='glass'){ w.style.filter='drop-shadow(0 10px 20px rgba(0,0,0,.2))'; w.style.opacity='.95'; }
+    if(style==='neon'){ w.style.filter='drop-shadow(0 0 14px '+iconColor+')'; }
+    if(style==='crystal'){ w.style.filter='drop-shadow(0 14px 22px rgba(0,0,0,.25)) saturate(1.2) contrast(1.1)'; }
+    if(style==='gold'){ w.style.filter='drop-shadow(0 10px 20px rgba(202,165,69,.45))'; }
+    iconBox.appendChild(w); card.appendChild(iconBox);
+    const name=document.createElement('div'); name.className='name'; name.textContent=title||'تكريم (معاينة)';
+    const desc=document.createElement('div'); desc.className='desc'; desc.textContent=[center,members].filter(Boolean).join(' — ');
+    card.append(name,desc); honorPreview.appendChild(card);
+  });
+};
+document.getElementById('addHonor').onclick=async()=>{
+  const title=document.getElementById('hTitle').value.trim();
+  const center=document.getElementById('hCenter').value.trim();
+  const members=document.getElementById('hMembers').value.trim();
+  const icon=document.getElementById('hIcon').value;
+  const iconColor=document.getElementById('hColor').value;
+  const style=document.getElementById('hStyle').value;
+  const file=document.getElementById('hFile').files[0];
+  if(!title) return alert('أدخل عنوان اللوحة');
+  let imageUrl=''; if(file) imageUrl = await uploadAndGetURL(file, 'honor/'+Date.now()+'_'+file.name);
+  await push(honorRef,{title,center,members,icon,iconColor,imageUrl,style,ts:Date.now()});
+  ['hTitle','hCenter','hMembers'].forEach(id=>document.getElementById(id).value=''); document.getElementById('hFile').value=''; honorPreview.innerHTML='';
+};
+onValue(honorRef,snap=>{ honorList.innerHTML=''; const obj=snap.val()||{}; Object.entries(obj).forEach(([id,b])=>{ const card=document.createElement('div'); card.className='honor-card'; card.innerHTML = `<div class='name'>${b.title||''}</div><div class='desc'>${[b.center,b.members].filter(Boolean).join(' — ')}</div>${b.imageUrl ? '<img class="avatar" src="'+b.imageUrl+'"/>' : ''}<div style="display:flex; gap:6px; justify-content:center; margin-top:8px"><button class='btn' data-act='edit'>تعديل</button><button class='btn' data-act='delete' style="background:#ef4444; color:#fff">حذف</button></div>`; card.querySelector("[data-act='delete']").onclick=()=> remove(ref(db,'honor/'+id)); card.querySelector("[data-act='edit']").onclick=()=>{ card.innerHTML = `<div class="edit-row"><input id="hbTitle" value="${b.title||''}"/><input id="hbCenter" value="${b.center||''}"/><input id="hbMembers" value="${b.members||''}"/><input id="hbIcon" value="${b.icon||'shield'}"/><input id="hbColor" value="${b.iconColor||'#1f4ad8'}"/><input id="hbStyle" value="${b.style||'gold'}"/><div style="display:flex; gap:6px; margin-top:8px; justify-content:center"><button class='btn' data-act='save'>حفظ</button><button class='btn' data-act='cancel'>إلغاء</button></div></div>`; card.querySelector("[data-act='save']").onclick=()=>{ update(ref(db,'honor/'+id),{ title:card.querySelector("#hbTitle").value.trim(), center:card.querySelector("#hbCenter").value.trim(), members:card.querySelector("#hbMembers").value.trim(), icon:card.querySelector("#hbIcon").value.trim(), iconColor:card.querySelector("#hbColor").value.trim(), style:card.querySelector("#hbStyle").value.trim() }); }; card.querySelector("[data-act='cancel']").onclick=()=> onValue(honorRef,()=>{}, {onlyOnce:true}); }; honorList.appendChild(card); }); });
+</script>
+</body>
+</html>
